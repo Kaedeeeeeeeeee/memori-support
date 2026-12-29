@@ -20,6 +20,7 @@ SITE = 'https://memori.zhangshifeng.dev/'
 MAIL = 'f.shera.09@gmail.com'
 EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
 UPDATED = '2026-12-29'
+PRIVACY = {'ja': 'ja/privacy/', 'en': 'en/privacy/', 'zh-hans': 'privacy.html'}  # The Chinese address is registered in App Store Connect.
 LANGS = [('ja', copy_ja.T), ('en', copy_en.T), ('zh-hans', copy_zh.T)]
 TOPIC_ICONS = ('coffee weather tram notebook ginkgo bubbles shop wallet college microscope chart '
                'seedling laptop heart houses scales masks atom').split()
@@ -35,11 +36,16 @@ def articles():
     return sorted(found, key=lambda a: a['date'], reverse=True)
 
 
+def address(code, page):
+    """Path of a page in one language, relative to the site root."""
+    return PRIVACY[code] if page == 'privacy/' else f'{code}/{page}'
+
+
 def head(t, title, desc, url, up, alternates, ld=None, kind='website'):
     links = ''
     if alternates is not None:
-        links = ''.join(f'<link rel="alternate" hreflang="{T["lang"]}" href="{SITE}{code}/{alternates}">\n' for code, T in LANGS)
-        links += f'<link rel="alternate" hreflang="x-default" href="{SITE}ja/{alternates}">\n'
+        links = ''.join(f'<link rel="alternate" hreflang="{T["lang"]}" href="{SITE}{address(code, alternates)}">\n' for code, T in LANGS)
+        links += f'<link rel="alternate" hreflang="x-default" href="{SITE}{address("ja", alternates)}">\n'
     code = t['lang'].lower()
     locale = {'ja': 'ja_JP', 'en': 'en_US', 'zh-hans': 'zh_CN'}[code]
     data = f'<script type="application/ld+json">\n{json.dumps(ld, ensure_ascii=False, indent=1)}\n</script>\n' if ld else ''
@@ -72,13 +78,13 @@ def head(t, title, desc, url, up, alternates, ld=None, kind='website'):
 
 
 def top(t, up, page, guide):
-    """page is '' for a home page and 'support/' for a support page."""
+    """page is '' for a home page, 'support/' or 'privacy/'."""
     code = t['lang'].lower()
     home = f'{up}{code}/'
-    langs = ''.join(f'<a href="{up}{c}/{page}" lang="{T["lang"]}" hreflang="{T["lang"]}"' +
+    langs = ''.join(f'<a href="{up}{address(c, page)}" lang="{T["lang"]}" hreflang="{T["lang"]}"' +
                     (' aria-current="true"' if c == code else '') + f'>{T["name"]}</a>' for c, T in LANGS)
     extra = f'<a href="{home}guide/">{t["guide"]}</a>' if guide and code == 'ja' else ''
-    current = ' aria-current="page"' if page else ''
+    current = ' aria-current="page"' if page == 'support/' else ''
     return f'''<a class="skip" href="#main">{t['skip']}</a>
 <header class="top"><div class="wrap"><a class="brand" href="{home}" aria-label="{t['home']}">memori</a>
 <nav><a href="{home}#price">{t['price']}</a>{extra}<a href="{home}support/"{current}>{t['support']}</a>{langs}</nav></div></header>
@@ -87,7 +93,7 @@ def top(t, up, page, guide):
 
 def foot(t, up):
     code = t['lang'].lower()
-    return f'''<footer class="foot"><div class="wrap"><a href="{up}{code}/support/">{t['support']}</a><a href="{up}privacy.html">{t['privacy']}</a><a href="{EULA}">{t['terms']}</a><a href="mailto:{MAIL}">{MAIL}</a><p>© 2026 SHIFENG ZHANG</p></div></footer>
+    return f'''<footer class="foot"><div class="wrap"><a href="{up}{code}/support/">{t['support']}</a><a href="{up}{PRIVACY[code]}">{t['privacy']}</a><a href="{EULA}">{t['terms']}</a><a href="mailto:{MAIL}">{MAIL}</a><p>© 2026 SHIFENG ZHANG</p></div></footer>
 </body>
 </html>
 '''
@@ -189,6 +195,16 @@ def support(t, guide):
 ''' + foot(t, up)
 
 
+def privacy(t, guide):
+    up, code = '../../', t['lang'].lower()
+    sections = ''.join(f'<section><h2>{q}</h2><p>{a}</p></section>\n' for q, a in t['p'])
+    return head(t, t['p_title'], t['p_desc'], PRIVACY[code], up, 'privacy/') + f'''<body class="plain">
+{top(t, up, 'privacy/', guide)}<main id="main"><h1>{t['p_h']}</h1><p>{t['p_date']}</p>
+{sections}<section class="help" id="contact"><div><h2>{t['p_mail_h']}</h2><p>{t['p_mail']}</p></div><p class="links"><a href="mailto:{MAIL}">{MAIL}</a></p></section>
+</main>
+''' + foot(t, up)
+
+
 def article(t, a):
     url = f'ja/guide/{a["slug"]}.html'
     ld = {'@context': 'https://schema.org', '@type': 'Article', 'headline': a['title'], 'description': a['description'],
@@ -219,10 +235,12 @@ def main():
     for code, t in LANGS:
         pages[f'{code}/index.html'] = home(t, '../', posts)
         pages[f'{code}/support/index.html'] = support(t, posts)
+        if code != 'zh-hans':  # privacy.html is maintained by hand.
+            pages[f'{PRIVACY[code]}index.html'] = privacy(t, posts)
     if posts:
         pages['ja/guide/index.html'] = guide_index(copy_ja.T, posts)
         pages |= {f'ja/guide/{a["slug"]}.html': article(copy_ja.T, a) for a in posts}
-    urls = [(f'{c}/{p}', UPDATED) for p in ('', 'support/') for c, _ in LANGS] + [('privacy.html', '2026-12-13')]
+    urls = [(f'{c}/{p}', UPDATED) for p in ('', 'support/') for c, _ in LANGS] + [('ja/privacy/', UPDATED), ('en/privacy/', UPDATED), ('privacy.html', UPDATED)]
     urls += ([('ja/guide/', posts[0]['date'])] if posts else []) + [(f'ja/guide/{a["slug"]}.html', a.get('updated', a['date'])) for a in posts]
     pages['sitemap.xml'] = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
                             ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{d}</lastmod></url>\n' for u, d in urls) + '</urlset>\n')

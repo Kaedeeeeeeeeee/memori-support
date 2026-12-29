@@ -27,7 +27,9 @@ TOPIC_ICONS = ('coffee weather tram notebook ginkgo bubbles shop wallet college 
 
 
 def articles():
-    """Guide articles: _src/ja/guide/<slug>.html, first line <!-- {"title", "description", "date"} -->."""
+    """Guide articles: _src/ja/guide/<slug>.html, first line <!-- {"title", "description", "date", "ct"} -->.
+
+    Optional keys: "headline" (longer text for the title tag) and "updated"."""
     found = []
     for path in sorted((SRC / 'ja' / 'guide').glob('[!_]*.html')):
         head, body = path.read_text().split('\n', 1)
@@ -41,7 +43,7 @@ def address(code, page):
     return PRIVACY[code] if page == 'privacy/' else f'{code}/{page}'
 
 
-def head(t, title, desc, url, up, alternates, ld=None, kind='website'):
+def head(t, title, desc, url, up, alternates, ld=None, kind='website', ct='website'):
     links = ''
     if alternates is not None:
         links = ''.join(f'<link rel="alternate" hreflang="{T["lang"]}" href="{SITE}{address(code, alternates)}">\n' for code, T in LANGS)
@@ -57,7 +59,7 @@ def head(t, title, desc, url, up, alternates, ld=None, kind='website'):
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(desc)}">
 <link rel="canonical" href="{SITE}{url}">
-{links}<meta name="apple-itunes-app" content="app-id=6846649338, affiliate-data=pt=128653551&amp;ct=website">
+{links}<meta name="apple-itunes-app" content="app-id=6846649338, affiliate-data=pt=128653551&amp;ct={ct}">
 <meta name="theme-color" content="#f6f0e6">
 <meta property="og:type" content="{kind}">
 <meta property="og:site_name" content="memori">
@@ -205,23 +207,32 @@ def privacy(t, guide):
 ''' + foot(t, up)
 
 
+def day(date):
+    y, m, d = date.split('-')
+    return f'<time datetime="{date}">{y}年{int(m)}月{int(d)}日</time>'
+
+
 def article(t, a):
-    url = f'ja/guide/{a["slug"]}.html'
+    up, url = '../../../', f'ja/guide/{a["slug"]}/'
+    updated = a.get('updated', a['date'])
     ld = {'@context': 'https://schema.org', '@type': 'Article', 'headline': a['title'], 'description': a['description'],
-          'datePublished': a['date'], 'dateModified': a.get('updated', a['date']), 'inLanguage': 'ja', 'mainEntityOfPage': SITE + url,
-          'author': {'@type': 'Person', 'name': 'SHIFENG ZHANG'}}
-    store = escape(t['store'].replace('ct=website', f'ct=guide_{a["slug"]}'))
-    return head(t, a['title'] + '｜memori', a['description'], url, '../../', None, ld, 'article') + f'''<body class="plain">
-{top(t, '../../', '', True)}<main id="main"><p><a href="./">ガイド一覧</a></p><h1>{escape(a['title'])}</h1><p><time datetime="{a['date']}">{a['date']}</time></p>
-{a['body']}
-<section class="help"><div><h2>memori</h2><p>{t['lead']}</p></div><p class="links"><a href="{store}">{t['get']}</a><a href="../">{t['home']}</a></p></section>
+          'image': f'{SITE}assets/og-ja.jpg', 'datePublished': a['date'], 'dateModified': updated, 'inLanguage': 'ja',
+          'mainEntityOfPage': SITE + url, 'author': {'@type': 'Person', 'name': 'SHIFENG ZHANG'}}
+    store = escape(t['store'].replace('ct=website', f'ct={a["ct"]}'))
+    dates = f'公開日 {day(a["date"])}' + (f'・更新日 {day(updated)}' if updated != a['date'] else '')
+    return head(t, a.get('headline', a['title']) + '｜memori', a['description'], url, up, None, ld, 'article', a['ct']) + f'''<body class="plain">
+{top(t, up, '', True)}<main id="main"><p><a href="../">ガイド一覧</a></p><h1>{escape(a['title'])}</h1><p class="fine">SHIFENG ZHANG（memori開発者）・{dates}</p>
+<article class="article">
+{a['body'].replace('{up}', up)}
+</article>
+<section class="help"><div><h2>memori</h2><p>{t['lead']}</p><p class="fine">{t['facts']}</p></div><p class="links"><a class="get" href="{store}">{t['get']}</a><a href="{up}ja/">{t['home']}</a></p></section>
 </main>
-''' + foot(t, '../../')
+''' + foot(t, up)
 
 
 def guide_index(t, items):
-    rows = ''.join(f'<div><dt><a href="{a["slug"]}.html">{escape(a["title"])}</a></dt><dd>{escape(a["description"])}</dd></div>' for a in items)
-    return head(t, '英単語の覚え方ガイド｜memori', '英単語の復習や覚え方についての記事をまとめています。', 'ja/guide/', '../../', None) + f'''<body class="plain">
+    rows = ''.join(f'<div><dt><a href="{a["slug"]}/">{escape(a["title"])}</a></dt><dd>{escape(a["description"])}</dd></div>' for a in items)
+    return head(t, '英単語の覚え方ガイド｜memori', '英単語の復習のしかたや、iPhoneを使った覚え方についての記事をまとめています。', 'ja/guide/', '../../', None) + f'''<body class="plain">
 {top(t, '../../', '', True)}<main id="main"><h1>英単語の覚え方ガイド</h1><dl class="list">{rows}</dl></main>
 ''' + foot(t, '../../')
 
@@ -239,9 +250,9 @@ def main():
             pages[f'{PRIVACY[code]}index.html'] = privacy(t, posts)
     if posts:
         pages['ja/guide/index.html'] = guide_index(copy_ja.T, posts)
-        pages |= {f'ja/guide/{a["slug"]}.html': article(copy_ja.T, a) for a in posts}
+        pages |= {f'ja/guide/{a["slug"]}/index.html': article(copy_ja.T, a) for a in posts}
     urls = [(f'{c}/{p}', UPDATED) for p in ('', 'support/') for c, _ in LANGS] + [('ja/privacy/', UPDATED), ('en/privacy/', UPDATED), ('privacy.html', UPDATED)]
-    urls += ([('ja/guide/', posts[0]['date'])] if posts else []) + [(f'ja/guide/{a["slug"]}.html', a.get('updated', a['date'])) for a in posts]
+    urls += ([('ja/guide/', max(a.get('updated', a['date']) for a in posts))] if posts else []) + [(f'ja/guide/{a["slug"]}/', a.get('updated', a['date'])) for a in posts]
     pages['sitemap.xml'] = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
                             ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{d}</lastmod></url>\n' for u, d in urls) + '</urlset>\n')
     for name, text in pages.items():

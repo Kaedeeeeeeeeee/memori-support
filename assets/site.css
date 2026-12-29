@@ -127,3 +127,19 @@ h3{font-size:1.1rem;line-height:1.6}
 @media(prefers-color-scheme:dark){.plain{color-scheme:dark;--paper:#201e1b;--ink:#f7efe1;--soft:#bbb1a2;--line:#48443f;--wash:#302d29;--sepia:#e1b089}}
 :lang(zh-Hans) .prices dd{font-size:1.15rem}
 .plain main>section:not(.help) p{margin-top:.5rem}
+
+/* guide articles */
+.article>p{margin-top:1rem}.article h2+p{margin-top:.7rem}
+.article a,.plain .list a,.plain main>p>a{color:var(--sepia);text-decoration:underline;text-underline-offset:.2em}
+.article>ul,.article>ol{margin-top:1rem;padding-left:1.5rem}.article>ul{list-style:disc}.article>ol{list-style:decimal}
+.article li{margin-top:.5rem;padding-left:.2rem}.article li::marker{color:var(--sepia)}
+.article .table{margin-top:1.4rem}
+.article table{width:100%;border-collapse:collapse;font-size:.92rem;line-height:1.65}
+.article th,.article td{padding:.75rem .6rem;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.article tbody th{width:22%}.article thead th{border-top:0}
+.article figure{margin:1.6rem auto;max-width:15rem;text-align:center}
+.article figure img{width:100%;height:auto;border-radius:1.4rem;border:1px solid var(--line)}
+.article figcaption{margin-top:.5rem;font-size:.86rem;color:var(--soft)}
+.article .sources{font-size:.9rem;line-height:1.7}.article .sources a{overflow-wrap:anywhere}
+.article+.help{grid-template-columns:1fr}.plain h1{text-wrap:balance}.article+.help .links{gap:.6rem 1.6rem}
+.plain .get:hover{background:var(--ink)}
